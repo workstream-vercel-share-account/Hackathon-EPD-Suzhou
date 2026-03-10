@@ -538,6 +538,7 @@ export default function ScheduleChangeRequest() {
 
   function handleSubstitute(workerKey) {
     setSubstitute(workerKey);
+    setDecision('approved');
     setCardPage(1);
     setToast(true);
     clearTimeout(toastTimerRef.current);
@@ -681,14 +682,12 @@ export default function ScheduleChangeRequest() {
               </div>
             </div>
 
-            {substitute !== 'jerome' && (
-              <WorkerRow
-                workerKey="jerome" name="Jerome Bell" avatar={AVATAR_JEROME}
-                badge="Recommended" primary
-                onSubstitute={handleSubstitute}
-                isSubstituting={false}
-              />
-            )}
+            <WorkerRow
+              workerKey="jerome" name="Jerome Bell" avatar={AVATAR_JEROME}
+              badge="Recommended" primary
+              onSubstitute={handleSubstitute}
+              isSubstituting={substitute === 'jerome'}
+            />
             <WorkerRow
               workerKey="jacob" name="Jacob Jones" avatar={AVATAR_JACOB}
               meta="on Jan 1, 2026 9:10 AM"
