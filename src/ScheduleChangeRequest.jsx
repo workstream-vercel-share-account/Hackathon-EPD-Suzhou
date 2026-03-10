@@ -15,6 +15,13 @@ const WORKERS = {
   jacob:  { name: 'Jacob Jones',  role: 'Barista',  avatar: AVATAR_JACOB  },
 };
 
+const AVAILABLE_WORKERS = [
+  { key: 'emily',  name: 'Emily Carter', role: 'Barista',    initials: 'EC', color: '#f59e0b', meta: 'Available all day' },
+  { key: 'marcus', name: 'Marcus Lee',   role: 'Shift Lead', initials: 'ML', color: '#3b82f6', meta: 'Available from 12:00' },
+  { key: 'priya',  name: 'Priya Patel',  role: 'Barista',    initials: 'PP', color: '#10b981', meta: 'Available all day' },
+  { key: 'ryan',   name: 'Ryan Nguyen',  role: 'Cashier',    initials: 'RN', color: '#ef4444', meta: 'Available until 14:00' },
+];
+
 /* ─── tiny helpers ─── */
 
 function Avatar({ src, alt, size = 10 }) {
@@ -62,9 +69,9 @@ const AI_SUMMARY = {
 const MINI_HOURS    = Array.from({ length: 9 }, (_, i) => i + 9); // 09:00–17:00
 const MINI_H_HEIGHT = 28; // px per hour
 
-function MiniDayCalendar({ worker, inline = false }) {
-  const shiftTop    = (SHIFT_START - MINI_HOURS[0]) * MINI_H_HEIGHT;
-  const shiftHeight = (SHIFT_END   - SHIFT_START)   * MINI_H_HEIGHT;
+function MiniDayCalendar({ worker, inline = false, hourHeight = MINI_H_HEIGHT }) {
+  const shiftTop    = (SHIFT_START - MINI_HOURS[0]) * hourHeight;
+  const shiftHeight = (SHIFT_END   - SHIFT_START)   * hourHeight;
 
   return (
     <div className={`${inline ? '' : 'mx-4'} rounded-xl bg-[#f8f9fb] border border-[rgba(3,26,79,0.07)] overflow-hidden`}>
@@ -76,11 +83,11 @@ function MiniDayCalendar({ worker, inline = false }) {
 
       {/* Time grid */}
       <div className="overflow-hidden px-3 py-2">
-        <div className="relative" style={{ height: MINI_HOURS.length * MINI_H_HEIGHT }}>
+        <div className="relative" style={{ height: MINI_HOURS.length * hourHeight }}>
 
           {MINI_HOURS.map((h) => (
             <div key={h} className="absolute left-0 right-0 flex items-start"
-              style={{ top: (h - MINI_HOURS[0]) * MINI_H_HEIGHT, height: MINI_H_HEIGHT }}>
+              style={{ top: (h - MINI_HOURS[0]) * hourHeight, height: hourHeight }}>
               <span className="w-9 text-[10px] text-[rgba(9,26,66,0.35)] leading-3 flex-shrink-0 -mt-1.5">
                 {fmt(h)}
               </span>
@@ -256,8 +263,8 @@ function DavidPeekCard({ onRetrieve }) {
 /* ─── 3. Substitute card (Jerome / Jacob) ─── */
 function SubstituteCard({ worker, onOpenSchedule }) {
   return (
-    <div className="bg-white border border-[rgba(123,64,215,0.3)] rounded-2xl overflow-hidden">
-      <div className="flex flex-col gap-[10px] py-4">
+    <div className="h-full bg-white border border-[rgba(123,64,215,0.3)] rounded-2xl overflow-hidden flex flex-col">
+      <div className="flex flex-col gap-[10px] py-4 flex-1 min-h-0">
 
         <div className="flex items-center gap-2 px-3">
           <Avatar src={worker.avatar} alt={worker.name} />
@@ -269,7 +276,7 @@ function SubstituteCard({ worker, onOpenSchedule }) {
                 <svg width="7" height="7" viewBox="0 0 10 10" fill="none">
                   <path d="M1 5H9M5 1L9 5L5 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
-                Sub
+                Assigned
               </span>
             </div>
           </div>
@@ -281,13 +288,13 @@ function SubstituteCard({ worker, onOpenSchedule }) {
 
         <div className="px-3"><div className="h-[0.333px] bg-[rgba(3,26,79,0.1)]" /></div>
 
-        {/* Mini calendar — override margins for narrower card */}
-        <div className="px-3">
-          <MiniDayCalendar worker={worker} inline />
+        {/* Mini calendar — flex-1 so it fills remaining height, clipped */}
+        <div className="px-3 flex-1 min-h-0 overflow-hidden">
+          <MiniDayCalendar worker={worker} inline hourHeight={12} />
         </div>
 
         {/* Notified banner */}
-        <div className="mx-3 flex items-center gap-2 bg-[#fef9ec] border border-[#fcd34d] rounded-xl px-3 py-2.5">
+        <div className="mx-3 mt-auto flex items-center gap-2 bg-[#fef9ec] border border-[#fcd34d] rounded-xl px-3 py-2.5">
           <div className="flex items-center justify-center w-7 h-7 rounded-full bg-[#fef3c7] flex-shrink-0">
             <span className="w-2 h-2 rounded-full bg-[#f59e0b] animate-pulse block" />
           </div>
@@ -328,12 +335,12 @@ function WorkerRow({ workerKey, name, avatar, badge, meta, primary, onSubstitute
       ) : primary ? (
         <button onClick={() => onSubstitute(workerKey)}
           className="relative flex-shrink-0 h-11 px-4 rounded-lg bg-[#7b40d7] text-[17px] font-semibold text-white leading-6 tracking-[-0.07px] hover:bg-[#6a34bb] active:bg-[#5a2ca0] active:scale-95 transition-all cursor-pointer shadow-sm">
-          Substitute
+          Assign
         </button>
       ) : (
         <button onClick={() => onSubstitute(workerKey)}
           className="relative flex-shrink-0 h-11 px-4 rounded-lg bg-white text-[17px] font-semibold text-[rgba(19,29,51,0.8)] leading-6 tracking-[-0.07px] border border-[rgba(4,26,77,0.15)] hover:bg-gray-50 active:scale-95 transition-all cursor-pointer">
-          Substitute
+          Assign
         </button>
       )}
     </div>
@@ -428,7 +435,7 @@ function DayScheduleDrawer({ open, onClose, substitute, decision }) {
                   <svg width="8" height="8" viewBox="0 0 10 10" fill="none">
                     <path d="M1 5H9M5 1L9 5L5 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
-                  Substitute
+                  Assigned
                 </span>
               )}
             </div>
@@ -467,8 +474,8 @@ function DayScheduleDrawer({ open, onClose, substitute, decision }) {
               </div>
             ))}
 
-            {/* Shift block — hidden when approved */}
-            {!isApproved && (() => {
+            {/* Shift block — always shown when a substitute is assigned, hidden only when approved with no substitute */}
+            {(hasSubst || !isApproved) && (() => {
               const chipWorker = hasSubst ? worker : WORKERS.david;
               return (
                 <div className="absolute left-14 right-0 rounded-xl overflow-hidden flex flex-col justify-between px-3 py-2"
@@ -556,7 +563,7 @@ export default function ScheduleChangeRequest() {
   return (
     <div className="min-h-screen bg-gray-200 flex items-center justify-center p-6">
       {/* Phone shell */}
-      <div className="w-[393px] min-h-[852px] bg-[#f2f4f7] rounded-[40px] overflow-hidden shadow-2xl flex flex-col relative">
+      <div className="w-[393px] h-[780px] bg-[#f2f4f7] rounded-[40px] overflow-hidden shadow-2xl flex flex-col relative">
 
         {/* Status Bar */}
         <div className="flex items-center justify-between px-6 h-[54px] flex-shrink-0">
@@ -595,7 +602,10 @@ export default function ScheduleChangeRequest() {
         </div>
 
         {/* Body */}
-        <div className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto pb-24">
+        <div className="flex-1 flex flex-col min-h-0">
+
+          {/* ── Fixed top section (no scroll) ── */}
+          <div className="flex flex-col gap-4 p-4 flex-shrink-0">
 
           {/*
             Carousel slide layout:
@@ -607,7 +617,7 @@ export default function ScheduleChangeRequest() {
           */}
           <div className="overflow-hidden">
             <div
-              className="flex items-start"
+              className="flex items-stretch"
               style={{
                 gap: 8,
                 transform: cardPage === 1 ? 'translateX(-293px)' : 'translateX(0)',
@@ -615,7 +625,7 @@ export default function ScheduleChangeRequest() {
               }}
             >
               {/* David's full card — always 361px, slides left */}
-              <div style={{ width: 361, flexShrink: 0 }}>
+              <div style={{ width: 361, flexShrink: 0 }} className="flex flex-col">
                 <OriginalCard
                   onOpenSchedule={() => setDrawerOpen(true)}
                   decision={decision}
@@ -624,7 +634,7 @@ export default function ScheduleChangeRequest() {
               </div>
 
               {/* Jerome's card — 285px, fills visible area after David's peek */}
-              <div style={{ width: 285, flexShrink: 0 }}>
+              <div style={{ width: 285, flexShrink: 0 }} className="flex flex-col">
                 {substitute && (
                   <SubstituteCard
                     worker={WORKERS[substitute]}
@@ -695,6 +705,52 @@ export default function ScheduleChangeRequest() {
               isSubstituting={substitute === 'jacob'}
             />
           </div>
+
+          </div>{/* end fixed top section */}
+
+          {/* ── Scrollable Available Workers ── */}
+          <div className="flex-1 overflow-y-auto min-h-0">
+          <div className="flex flex-col gap-[10px] py-4 px-0">
+            <div className="px-4">
+              <span className="text-[18px] font-semibold text-[#161a24] leading-6 tracking-[-0.08px]">Available Workers</span>
+            </div>
+
+            {AVAILABLE_WORKERS.map((w) => (
+              <div key={w.key} className="flex items-center gap-3 px-4">
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[14px] font-bold"
+                  style={{ backgroundColor: w.color }}
+                >
+                  {w.initials}
+                </div>
+                <div className="flex-1 min-w-0 flex flex-col">
+                  <span className="text-[17px] font-semibold text-[#161a24] leading-[22px] tracking-[-0.07px] truncate">{w.name}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[14px] text-[rgba(9,26,66,0.6)] leading-5">{w.role}</span>
+                    <span className="text-[rgba(9,26,66,0.3)]">·</span>
+                    <span className="text-[13px] text-[rgba(9,26,66,0.45)] leading-5">{w.meta}</span>
+                  </div>
+                </div>
+                {substitute === w.key ? (
+                  <div className="flex-shrink-0 flex flex-col items-end gap-0.5">
+                    <div className="flex items-center gap-1.5 bg-[#fef9ec] border border-[#fcd34d] rounded-full px-2.5 py-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] animate-pulse flex-shrink-0" />
+                      <span className="text-[12px] font-semibold text-[#92400e] leading-4 whitespace-nowrap">Notified</span>
+                    </div>
+                    <span className="text-[11px] text-[rgba(9,26,66,0.45)] leading-4 whitespace-nowrap">Pending confirmation</span>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => handleSubstitute(w.key)}
+                    className="flex-shrink-0 h-11 px-4 rounded-lg bg-white text-[17px] font-semibold text-[rgba(19,29,51,0.8)] leading-6 tracking-[-0.07px] border border-[rgba(4,26,77,0.15)] hover:bg-gray-50 active:scale-95 transition-all cursor-pointer"
+                  >
+                    Assign
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          </div>{/* end scrollable available workers */}
 
         </div>
 
